@@ -33,21 +33,21 @@ INSERT INTO allergene (allergene_id, libelle) VALUES
 INSERT INTO plat (plat_id, nom, type_plat) VALUES
     (1,  'Foie gras maison, chutney de figues', 'entree'),
     (2,  'Velouté de potimarron',               'entree'),
-    (3,  'Chapon rôti, sauce aux marrons',      'plat'),
+    (3,  'Chapon rôti, sauce aux marrons, pommes grenaille et haricots verts', 'plat'),
     (4,  'Gratin dauphinois',                   'plat'),
     (5,  'Bûche glacée vanille-framboise',      'dessert'),
     (6,  'Salade d''agrumes',                   'dessert'),
-    (7,  'Œufs brouillés à la ciboulette',      'plat'),
+    (7,  'Œufs brouillés à la ciboulette, pommes de terre sautées', 'plat'),
     (8,  'Viennoiseries maison',                'dessert'),
     (9,  'Salade de saison',                    'entree'),
-    (10, 'Ragoût de légumes d''hiver',          'plat'),
+    (10, 'Ragoût de légumes d''hiver, quinoa', 'plat'),
     (11, 'Tarte fine aux pommes',               'dessert'),
     (12, 'Mini-quiches assorties',              'entree'),
     (13, 'Verrines sucrées',                    'dessert'),
-    (14, 'Curry de pois chiches',               'plat'),
+    (14, 'Curry de pois chiches au lait de coco, riz basmati', 'plat'),
     (15, 'Mousse chocolat-avocat',              'dessert'),
     (16, 'Blinis au saumon fumé',               'entree'),
-    (17, 'Filet de bœuf, sauce au poivre',      'plat');
+    (17, 'Filet de bœuf, sauce au poivre, écrasé de pommes de terre et légumes rôtis', 'plat');
 
 -- Allergènes de chaque plat
 INSERT INTO plat_allergene (plat_id, allergene_id) VALUES

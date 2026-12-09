@@ -103,6 +103,53 @@ app.get('/api/menus', async (req, res) => {
   }
 });
 
+// Détail d'un menu : informations, conditions, plats (entrées, plats, desserts) et allergènes
+app.get('/api/menus/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ erreur: 'Identifiant de menu invalide' });
+  }
+
+  try {
+    const { rows: menus } = await pool.query(
+      `SELECT m.menu_id, m.titre, m.description, m.nombre_personnes_minimum,
+              m.prix_minimum, m.conditions, m.quantite_restante,
+              t.libelle AS theme, r.libelle AS regime
+       FROM menu m
+       JOIN theme t ON t.theme_id = m.theme_id
+       JOIN regime r ON r.regime_id = m.regime_id
+       WHERE m.menu_id = $1`,
+      [id]
+    );
+
+    if (menus.length === 0) {
+      return res.status(404).json({ erreur: 'Menu introuvable' });
+    }
+
+    // Plats du menu, avec la liste de leurs allergènes (tableau vide s'il n'y en a pas)
+    const { rows: plats } = await pool.query(
+      `SELECT p.plat_id, p.nom, p.type_plat,
+              COALESCE(
+                ARRAY_AGG(a.libelle ORDER BY a.libelle) FILTER (WHERE a.libelle IS NOT NULL),
+                '{}'
+              ) AS allergenes
+       FROM menu_plat mp
+       JOIN plat p ON p.plat_id = mp.plat_id
+       LEFT JOIN plat_allergene pa ON pa.plat_id = p.plat_id
+       LEFT JOIN allergene a ON a.allergene_id = pa.allergene_id
+       WHERE mp.menu_id = $1
+       GROUP BY p.plat_id
+       ORDER BY CASE p.type_plat WHEN 'entree' THEN 1 WHEN 'plat' THEN 2 ELSE 3 END, p.nom`,
+      [id]
+    );
+
+    res.json({ ...menus[0], plats });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
 // Listes pour remplir les menus déroulants des filtres
 app.get('/api/themes', async (req, res) => {
   try {

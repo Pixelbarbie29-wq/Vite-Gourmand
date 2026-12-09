@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Détail du menu – Vite &amp; Gourmand</title>
+  <meta name="description" content="Composition, allergènes, prix et conditions de commande d'un menu Vite & Gourmand.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__interieur">
+      <a class="logo" href="menus.html">Vite <span>&amp;</span> Gourmand</a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav">
+          <li><a href="#">Accueil</a></li>
+          <li><a href="menus.html" aria-current="page">Nos menus</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a class="nav__connexion" href="#">Connexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur detail">
+    <a class="retour" href="menus.html">← Retour aux menus</a>
+
+    <!-- Message de chargement ou d'erreur -->
+    <p id="message" class="resultat" aria-live="polite">Chargement du menu…</p>
+
+    <!-- Contenu rempli par js/menu.js -->
+    <article id="fiche" class="fiche" hidden>
+      <header class="fiche__entete">
+        <div id="pastilles" class="fiche__pastilles"></div>
+        <h1 id="titre"></h1>
+        <p id="description" class="fiche__description"></p>
+      </header>
+
+      <div class="fiche__colonnes">
+        <section class="fiche__composition" aria-labelledby="titre-composition">
+          <h2 id="titre-composition">Composition du menu</h2>
+          <div id="composition"></div>
+        </section>
+
+        <aside class="fiche__encart" aria-label="Prix et commande">
+          <p class="fiche__prix">À partir de <strong id="prix"></strong></p>
+          <p id="personnes" class="fiche__personnes"></p>
+          <p id="stock" class="carte__stock"></p>
+
+          <div class="conditions" role="note" aria-labelledby="titre-conditions">
+            <h2 id="titre-conditions">⚠️ À lire avant de commander</h2>
+            <p id="conditions"></p>
+          </div>
+
+          <div class="allergenes-resume">
+            <h2>Allergènes présents</h2>
+            <p id="allergenes"></p>
+          </div>
+
+          <a id="commander" class="bouton bouton--large" href="#">Commander ce menu</a>
+        </aside>
+      </div>
+    </article>
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Vite &amp; Gourmand – Traiteur à Bordeaux</p>
+      <p><a href="#">Mentions légales</a> · <a href="#">Conditions générales de vente</a></p>
+    </div>
+  </footer>
+
+  <script src="js/menu.js"></script>
+</body>
+</html>
