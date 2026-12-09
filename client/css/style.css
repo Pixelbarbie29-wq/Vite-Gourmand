@@ -594,6 +594,110 @@ a {
   cursor: wait;
 }
 
+/* ---------- Page commande ---------- */
+.commande {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1rem 0 3rem;
+}
+
+.commande .carte-formulaire {
+  margin: 0;
+  max-width: none;
+}
+
+fieldset {
+  border: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+legend {
+  font-family: var(--police-titre);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--bordeaux);
+  margin-bottom: 0.75rem;
+}
+
+.aide {
+  font-size: 0.9rem;
+  color: #5A5A5A;
+  margin: 0.25rem 0 0;
+}
+
+.commande .conditions {
+  margin: 0 0 1.25rem;
+}
+
+.recap {
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+  box-shadow: var(--ombre);
+  border-top: 4px solid var(--canard);
+  padding: 1.5rem;
+  align-self: start;
+}
+
+.recap h2 {
+  color: var(--canard);
+  margin: 0 0 1rem;
+  font-size: 1.3rem;
+}
+
+.recap__lignes {
+  margin: 0 0 1rem;
+}
+
+.recap__lignes div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #EEE6DA;
+}
+
+.recap__lignes dt,
+.recap__lignes dd {
+  margin: 0;
+}
+
+.recap__total {
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--bordeaux);
+  border-bottom: none !important;
+}
+
+.confirmation {
+  text-align: center;
+}
+.confirmation:focus {
+  outline: none;
+}
+
+.confirmation__icone {
+  width: 64px;
+  height: 64px;
+  line-height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: var(--sauge);
+  color: var(--blanc);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .commande {
+    grid-template-columns: 3fr 2fr;
+  }
+  .recap {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
 /* ---------- Pied de page ---------- */
 .pied {
   background: var(--anthracite);

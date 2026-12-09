@@ -4,6 +4,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const path = require('path');
+const crypto = require('crypto');
 const pool = require('./db');
 
 const app = express();
@@ -254,6 +255,143 @@ app.get('/api/me', authentifier, async (req, res) => {
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// ---------------------------------------------------------------------
+// Commandes
+// ---------------------------------------------------------------------
+
+// Règles de prix (le serveur recalcule TOUJOURS le prix : on ne croit jamais
+// un prix envoyé par le navigateur)
+const REMISE_TAUX = 0.10;          // 10 % de remise...
+const REMISE_PERSONNES_EN_PLUS = 5; // ...à partir de 5 personnes de plus que le minimum
+const LIVRAISON_FIXE = 5;          // 5 € hors Bordeaux...
+const LIVRAISON_PAR_KM = 0.59;     // ...+ 0,59 € par km
+
+const arrondir = (n) => Math.round(n * 100) / 100;
+
+function estBordeaux(ville) {
+  return ville.trim().toLowerCase() === 'bordeaux';
+}
+
+function calculerPrix(menu, nombrePersonnes, ville, distanceKm) {
+  const prixParPersonne = Number(menu.prix_minimum) / menu.nombre_personnes_minimum;
+  const prixBase = prixParPersonne * nombrePersonnes;
+  const remise = nombrePersonnes >= menu.nombre_personnes_minimum + REMISE_PERSONNES_EN_PLUS
+    ? prixBase * REMISE_TAUX
+    : 0;
+  const prixLivraison = estBordeaux(ville) ? 0 : LIVRAISON_FIXE + LIVRAISON_PAR_KM * distanceKm;
+  return {
+    remise: arrondir(remise),
+    prix_menu: arrondir(prixBase - remise),
+    prix_livraison: arrondir(prixLivraison),
+    total: arrondir(prixBase - remise + prixLivraison),
+  };
+}
+
+// Numéro lisible et unique, ex. VG-20261209-4F7A2C
+function genererNumeroCommande() {
+  const date = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+  const aleatoire = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `VG-${date}-${aleatoire}`;
+}
+
+// Passer une commande (utilisateur connecté)
+app.post('/api/commandes', authentifier, async (req, res) => {
+  const menuId = Number(req.body.menu_id);
+  const nombrePersonnes = Number(req.body.nombre_personnes);
+  const datePrestation = String(req.body.date_prestation || '');
+  const heureLivraison = String(req.body.heure_livraison || '');
+  const adresse = String(req.body.adresse_livraison || '').trim();
+  const ville = String(req.body.ville_livraison || '').trim();
+  const distanceKm = estBordeaux(ville) ? 0 : Number(req.body.distance_km);
+
+  // 1. Vérification des données reçues
+  if (!Number.isInteger(menuId) || menuId <= 0) {
+    return res.status(400).json({ erreur: 'Menu invalide' });
+  }
+  if (!Number.isInteger(nombrePersonnes) || nombrePersonnes <= 0) {
+    return res.status(400).json({ erreur: 'Nombre de personnes invalide' });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePrestation) || Number.isNaN(Date.parse(datePrestation))) {
+    return res.status(400).json({ erreur: 'Date de prestation invalide' });
+  }
+  const demain = new Date();
+  demain.setDate(demain.getDate() + 1);
+  if (datePrestation < demain.toISOString().slice(0, 10)) {
+    return res.status(400).json({ erreur: 'La prestation doit avoir lieu au plus tôt demain' });
+  }
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(heureLivraison)) {
+    return res.status(400).json({ erreur: 'Heure de livraison invalide' });
+  }
+  if (!adresse || !ville || adresse.length > 255 || ville.length > 100) {
+    return res.status(400).json({ erreur: 'Adresse de livraison incomplète' });
+  }
+  if (!Number.isFinite(distanceKm) || distanceKm < 0 || distanceKm > 500) {
+    return res.status(400).json({ erreur: 'Distance depuis Bordeaux invalide' });
+  }
+
+  // 2. Transaction : tout réussit, ou rien n'est enregistré
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // FOR UPDATE « verrouille » la ligne du menu : si deux clients commandent
+    // le dernier menu en même temps, le second attend et voit le stock à jour.
+    const { rows } = await client.query(
+      `SELECT menu_id, titre, prix_minimum, nombre_personnes_minimum, quantite_restante
+       FROM menu WHERE menu_id = $1 FOR UPDATE`,
+      [menuId]
+    );
+    const menu = rows[0];
+    if (!menu) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ erreur: 'Menu introuvable' });
+    }
+    if (menu.quantite_restante <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ erreur: 'Ce menu n\'est plus disponible' });
+    }
+    if (nombrePersonnes < menu.nombre_personnes_minimum) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        erreur: `Ce menu est prévu pour ${menu.nombre_personnes_minimum} personnes minimum`,
+      });
+    }
+
+    const prix = calculerPrix(menu, nombrePersonnes, ville, distanceKm);
+    const numero = genererNumeroCommande();
+
+    const { rows: commandes } = await client.query(
+      `INSERT INTO commande
+         (numero_commande, utilisateur_id, menu_id, date_prestation, heure_livraison,
+          adresse_livraison, ville_livraison, distance_km, nombre_personnes,
+          prix_menu, remise, prix_livraison)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       RETURNING commande_id, numero_commande, statut, date_commande`,
+      [numero, req.user.id, menuId, datePrestation, heureLivraison, adresse, ville,
+       distanceKm, nombrePersonnes, prix.prix_menu, prix.remise, prix.prix_livraison]
+    );
+    const commande = commandes[0];
+
+    await client.query(
+      'UPDATE menu SET quantite_restante = quantite_restante - 1 WHERE menu_id = $1',
+      [menuId]
+    );
+    await client.query(
+      'INSERT INTO suivi_commande (commande_id, statut) VALUES ($1, $2)',
+      [commande.commande_id, commande.statut]
+    );
+
+    await client.query('COMMIT');
+    res.status(201).json({ ...commande, menu: menu.titre, nombre_personnes: nombrePersonnes, ...prix });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  } finally {
+    client.release(); // on rend la connexion au « pool »
   }
 });
 
