@@ -44,18 +44,72 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Liste des menus avec leur thème et leur régime
+// Liste des menus, avec filtres optionnels dans l'URL :
+//   /api/menus?prix_max=200&prix_min=100&theme=1&regime=2&personnes=8
+// - prix_min / prix_max : fourchette de prix (prix pour le nombre minimum de personnes)
+// - theme / regime      : identifiants venant des listes déroulantes
+// - personnes           : nombre de convives -> menus possibles pour ce nombre
 app.get('/api/menus', async (req, res) => {
+  const filtres = {
+    prix_min: 'm.prix_minimum >= $',
+    prix_max: 'm.prix_minimum <= $',
+    theme: 'm.theme_id = $',
+    regime: 'm.regime_id = $',
+    personnes: 'm.nombre_personnes_minimum <= $',
+  };
+
+  const conditions = [];
+  const valeurs = [];
+
+  for (const [nom, condition] of Object.entries(filtres)) {
+    const brut = req.query[nom];
+    if (brut === undefined || brut === '') continue; // filtre non utilisé
+
+    const nombre = Number(brut);
+    if (!Number.isFinite(nombre) || nombre < 0) {
+      return res.status(400).json({ erreur: `Valeur invalide pour le filtre « ${nom} »` });
+    }
+
+    valeurs.push(nombre);
+    // La valeur n'est jamais collée dans le SQL : on ajoute seulement $1, $2...
+    conditions.push(condition + valeurs.length);
+  }
+
+  const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+
   try {
-    const { rows } = await pool.query(`
-      SELECT m.menu_id, m.titre, m.description, m.nombre_personnes_minimum,
-             m.prix_minimum, m.quantite_restante,
-             t.libelle AS theme, r.libelle AS regime
-      FROM menu m
-      JOIN theme t ON t.theme_id = m.theme_id
-      JOIN regime r ON r.regime_id = m.regime_id
-      ORDER BY m.menu_id
-    `);
+    const { rows } = await pool.query(
+      `SELECT m.menu_id, m.titre, m.description, m.nombre_personnes_minimum,
+              m.prix_minimum, m.quantite_restante,
+              t.libelle AS theme, r.libelle AS regime
+       FROM menu m
+       JOIN theme t ON t.theme_id = m.theme_id
+       JOIN regime r ON r.regime_id = m.regime_id
+       ${where}
+       ORDER BY m.prix_minimum`,
+      valeurs
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// Listes pour remplir les menus déroulants des filtres
+app.get('/api/themes', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT theme_id, libelle FROM theme ORDER BY libelle');
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+app.get('/api/regimes', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT regime_id, libelle FROM regime ORDER BY libelle');
     res.json(rows);
   } catch (err) {
     console.error(err.message);
