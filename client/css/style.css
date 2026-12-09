@@ -1,0 +1,368 @@
+/* =====================================================================
+   Vite & Gourmand – feuille de style
+   Charte : palette-vite-gourmand.xlsx (couleurs, polices, contrastes RGAA)
+   Approche « mobile first » : styles du téléphone d'abord, puis écrans larges
+   ===================================================================== */
+
+:root {
+  --bordeaux: #6B1F2E;      /* principale : titres, boutons */
+  --canard: #1F5F6B;        /* secondaire : liens, en-têtes de sections */
+  --sauge: #4F7A5A;         /* fraîcheur : pastilles végétarien / vegan */
+  --miel: #D9A441;          /* accent : décor uniquement, jamais de texte */
+  --abricot: #F2C6B4;       /* touche douce : fonds, mises en avant */
+  --creme: #FAF5EC;         /* fond des pages */
+  --anthracite: #2B2B2B;    /* texte */
+  --blanc: #FFFFFF;
+
+  --police-titre: 'Playfair Display', Georgia, serif;
+  --police-texte: 'Lato', Arial, sans-serif;
+  --arrondi: 12px;
+  --ombre: 0 4px 16px rgba(43, 43, 43, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--creme);
+  color: var(--anthracite);
+  font-family: var(--police-texte);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+h1, h2, h3 {
+  font-family: var(--police-titre);
+  color: var(--bordeaux);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--canard);
+}
+
+/* Contour bien visible au clavier (accessibilité) */
+:focus-visible {
+  outline: 3px solid var(--canard);
+  outline-offset: 2px;
+}
+
+.conteneur {
+  width: min(1100px, 100% - 2rem);
+  margin-inline: auto;
+}
+
+/* Lien « Aller au contenu » : visible seulement au clavier */
+.lien-evitement {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--bordeaux);
+  color: var(--blanc);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+.lien-evitement:focus {
+  left: 1rem;
+}
+
+/* ---------- En-tête ---------- */
+.entete {
+  background: var(--bordeaux);
+  border-bottom: 4px solid var(--miel);
+}
+
+.entete__interieur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1rem;
+}
+
+.logo {
+  font-family: var(--police-titre);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--blanc);
+  text-decoration: none;
+}
+.logo span {
+  color: var(--abricot);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav a {
+  color: var(--blanc);
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+.nav a:hover,
+.nav a[aria-current="page"] {
+  border-bottom-color: var(--abricot);
+}
+
+.nav__connexion {
+  font-weight: 700;
+}
+
+/* ---------- Introduction ---------- */
+.intro {
+  text-align: center;
+  padding-block: 2rem 1rem;
+}
+.intro h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.5rem;
+}
+.intro p {
+  margin: 0;
+}
+
+/* ---------- Filtres ---------- */
+.filtres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  background: var(--blanc);
+  padding: 1.25rem;
+  border-radius: var(--arrondi);
+  box-shadow: var(--ombre);
+  border-top: 4px solid var(--canard);
+}
+
+.filtres__champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.filtres label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--canard);
+}
+
+.filtres input,
+.filtres select {
+  font: inherit;
+  color: var(--anthracite);
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #B9B2A6;
+  border-radius: 8px;
+  background: var(--blanc);
+  min-height: 44px; /* zone de clic confortable sur mobile */
+  width: 100%;
+}
+
+.filtres .bouton {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Boutons ---------- */
+.bouton {
+  display: inline-block;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  padding: 0.65rem 1.2rem;
+  border-radius: 999px;
+  border: 2px solid var(--bordeaux);
+  background: var(--bordeaux);
+  color: var(--blanc);
+  cursor: pointer;
+  min-height: 44px;
+}
+.bouton:hover {
+  background: #561826;
+}
+
+.bouton--secondaire {
+  background: var(--blanc);
+  color: var(--bordeaux);
+}
+.bouton--secondaire:hover {
+  background: var(--abricot);
+}
+
+/* ---------- Résultat ---------- */
+.resultat {
+  margin: 1.5rem 0 1rem;
+  font-weight: 700;
+}
+
+/* ---------- Grille de cartes ---------- */
+.grille {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  list-style: none;
+  margin: 0 0 3rem;
+  padding: 0;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+  box-shadow: var(--ombre);
+  overflow: hidden;
+}
+
+.carte__bandeau {
+  background: var(--abricot);
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pastille {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--anthracite);
+}
+.pastille--vert {
+  background: var(--sauge);
+  color: var(--blanc);
+}
+
+.carte__corps {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.25rem;
+}
+
+.carte__titre {
+  font-size: 1.35rem;
+  margin: 0 0 0.5rem;
+}
+
+.carte__description {
+  margin: 0 0 1rem;
+  flex: 1;
+}
+
+.carte__prix {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.carte__prix strong {
+  color: var(--bordeaux);
+  font-size: 1.4rem;
+}
+
+.carte__stock {
+  margin: 0.25rem 0 1rem;
+  font-size: 0.9rem;
+}
+.carte__stock--bas {
+  color: var(--bordeaux);
+  font-weight: 700;
+}
+
+.vide {
+  text-align: center;
+  background: var(--blanc);
+  padding: 2rem;
+  border-radius: var(--arrondi);
+}
+
+/* ---------- Cartes de Noël : touche dorée ----------
+   Le doré miel sert au décor (bordures, étoiles, fond de pastille).
+   Le texte reste anthracite : anthracite sur doré = 6,3 de contraste (RGAA ≥ 4,5) */
+.carte--noel {
+  border: 2px solid var(--miel);
+  box-shadow: 0 4px 20px rgba(217, 164, 65, 0.35);
+}
+
+.carte--noel .carte__bandeau {
+  position: relative;
+  background: linear-gradient(135deg, #F6E7C1, var(--abricot));
+  border-bottom: 2px solid var(--miel);
+}
+
+/* Petites étoiles décoratives (ignorées par les lecteurs d'écran grâce au / "") */
+.carte--noel .carte__bandeau::after {
+  content: "✦ ✧ ✦" / "";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--miel);
+  font-size: 1.1rem;
+  letter-spacing: 0.3rem;
+}
+
+.pastille--or {
+  background: var(--miel);
+  color: var(--anthracite);
+}
+
+.carte--noel .bouton {
+  border-color: var(--miel);
+}
+
+/* ---------- Pied de page ---------- */
+.pied {
+  background: var(--anthracite);
+  color: var(--blanc);
+  text-align: center;
+  padding-block: 1.5rem;
+  font-size: 0.9rem;
+}
+.pied p {
+  margin: 0.25rem 0;
+}
+.pied a {
+  color: var(--blanc);
+}
+
+/* ---------- Tablette ---------- */
+@media (min-width: 700px) {
+  .entete__interieur {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .filtres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .filtres .bouton {
+    grid-column: auto;
+    align-self: end;
+  }
+  .grille {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---------- Ordinateur ---------- */
+@media (min-width: 1000px) {
+  .filtres {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+  .grille {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

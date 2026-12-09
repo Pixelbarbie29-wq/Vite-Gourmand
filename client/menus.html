@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nos menus – Vite &amp; Gourmand, traiteur à Bordeaux</title>
+  <meta name="description" content="Découvrez les menus de Vite & Gourmand : Noël, Pâques, événements, végétarien ou vegan. Filtrez par prix, thème, régime et nombre de convives.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__interieur">
+      <a class="logo" href="menus.html">Vite <span>&amp;</span> Gourmand</a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav">
+          <li><a href="#">Accueil</a></li>
+          <li><a href="menus.html" aria-current="page">Nos menus</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a class="nav__connexion" href="#">Connexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur">
+    <section class="intro">
+      <h1>Nos menus</h1>
+      <p>Des repas faits maison pour vos fêtes et vos événements, livrés à Bordeaux et alentours.</p>
+    </section>
+
+    <form id="filtres" class="filtres" aria-label="Filtrer les menus">
+      <div class="filtres__champ">
+        <label for="prix_min">Prix minimum (€)</label>
+        <input type="number" id="prix_min" name="prix_min" min="0" step="10" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="filtres__champ">
+        <label for="prix_max">Prix maximum (€)</label>
+        <input type="number" id="prix_max" name="prix_max" min="0" step="10" inputmode="numeric" placeholder="Illimité">
+      </div>
+      <div class="filtres__champ">
+        <label for="theme">Thème</label>
+        <select id="theme" name="theme">
+          <option value="">Tous les thèmes</option>
+        </select>
+      </div>
+      <div class="filtres__champ">
+        <label for="regime">Régime</label>
+        <select id="regime" name="regime">
+          <option value="">Tous les régimes</option>
+        </select>
+      </div>
+      <div class="filtres__champ">
+        <label for="personnes">Nombre de convives</label>
+        <input type="number" id="personnes" name="personnes" min="1" inputmode="numeric" placeholder="Ex. 8">
+      </div>
+      <button type="reset" class="bouton bouton--secondaire">Réinitialiser</button>
+    </form>
+
+    <p id="resultat" class="resultat" aria-live="polite"></p>
+
+    <ul id="liste-menus" class="grille"></ul>
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Vite &amp; Gourmand – Traiteur à Bordeaux</p>
+      <p><a href="#">Mentions légales</a> · <a href="#">Conditions générales de vente</a></p>
+    </div>
+  </footer>
+
+  <script src="js/menus.js"></script>
+</body>
+</html>

@@ -3,12 +3,19 @@ require('dotenv').config();
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const path = require('path');
 const pool = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+
+// Sert les pages du site (dossier client : HTML, CSS, JS)
+app.use(express.static(path.join(__dirname, '..', 'client')));
+// Pour l'instant, la page d'accueil redirige vers la page des menus
+app.get('/', (req, res) => res.redirect('/menus.html'));
+
 // Garde 1 : l'utilisateur doit être connecté (jeton valide)
 function authentifier(req, res, next) {
   const entete = req.headers.authorization || '';
