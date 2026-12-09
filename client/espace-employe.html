@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace employé – Vite &amp; Gourmand</title>
+  <meta name="description" content="Espace employé Vite & Gourmand : gestion des commandes.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__interieur">
+      <a class="logo" href="menus.html">Vite <span>&amp;</span> Gourmand</a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav">
+          <li><a href="#">Accueil</a></li>
+          <li><a href="menus.html">Nos menus</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a class="nav__connexion" href="connexion.html">Connexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur">
+    <section class="intro">
+      <h1>Espace employé</h1>
+      <p>Suivi et gestion des commandes</p>
+    </section>
+
+    <form id="filtres" class="filtres filtres--employe" aria-label="Filtrer les commandes">
+      <div class="filtres__champ">
+        <label for="statut">Statut</label>
+        <select id="statut" name="statut">
+          <option value="">Tous les statuts</option>
+        </select>
+      </div>
+      <div class="filtres__champ">
+        <label for="recherche">Client ou n° de commande</label>
+        <input type="search" id="recherche" name="recherche" placeholder="Ex. Dupont, VG-2026…">
+      </div>
+      <button type="reset" class="bouton bouton--secondaire">Réinitialiser</button>
+    </form>
+
+    <p id="resultat" class="resultat" aria-live="polite"></p>
+    <ul id="liste-commandes" class="liste-commandes"></ul>
+  </main>
+
+  <!-- Fenêtre de détail d'une commande -->
+  <dialog id="fenetre" class="fenetre" aria-labelledby="fenetre-titre">
+    <div class="fenetre__entete">
+      <h2 id="fenetre-titre">Commande</h2>
+      <button type="button" class="fenetre__fermer" id="fermer" aria-label="Fermer">✕</button>
+    </div>
+    <div class="fenetre__corps">
+      <p id="fenetre-message" class="alerte" role="alert" hidden></p>
+      <p><span id="detail-statut" class="statut"></span></p>
+
+      <div class="fenetre__colonnes">
+        <section>
+          <h3>Client</h3>
+          <p id="detail-client"></p>
+          <p id="detail-contact" class="detail-contact"></p>
+        </section>
+        <section>
+          <h3>Prestation</h3>
+          <p id="detail-prestation"></p>
+          <p id="detail-adresse"></p>
+          <p id="detail-prix"></p>
+        </section>
+      </div>
+
+      <label class="case" id="bloc-materiel">
+        <input type="checkbox" id="materiel"> Du matériel est prêté au client
+      </label>
+
+      <section id="bloc-actions">
+        <h3>Faire avancer la commande</h3>
+        <div id="actions" class="actions"></div>
+      </section>
+
+      <section id="bloc-annulation" hidden>
+        <h3>Annuler la commande</h3>
+        <form id="form-annulation" class="form-annulation">
+          <fieldset>
+            <legend>Moyen utilisé pour contacter le client *</legend>
+            <label class="case"><input type="radio" name="mode_contact" value="gsm" required> Téléphone (GSM)</label>
+            <label class="case"><input type="radio" name="mode_contact" value="mail"> E-mail</label>
+          </fieldset>
+          <div class="champ">
+            <label for="motif">Motif de l'annulation *</label>
+            <textarea id="motif" name="motif" rows="3" required maxlength="500"></textarea>
+          </div>
+          <button type="submit" class="bouton bouton--danger">Confirmer l'annulation</button>
+        </form>
+      </section>
+
+      <section>
+        <h3>Historique</h3>
+        <ol id="historique" class="historique"></ol>
+      </section>
+    </div>
+  </dialog>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Vite &amp; Gourmand – Traiteur à Bordeaux</p>
+      <p><a href="#">Mentions légales</a> · <a href="#">Conditions générales de vente</a></p>
+    </div>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script src="js/espace-employe.js"></script>
+</body>
+</html>

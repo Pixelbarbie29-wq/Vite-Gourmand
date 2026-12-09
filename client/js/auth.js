@@ -56,7 +56,8 @@ const Auth = {
   pageDeRetour() {
     const retour = new URLSearchParams(window.location.search).get('retour');
     if (retour && /^[a-z0-9-]+\.html(\?[\w=&%-]*)?$/i.test(retour)) return retour;
-    return 'menus.html';
+    // Sans page de retour : le personnel arrive directement sur son espace
+    return ['employe', 'administrateur'].includes(this.role()) ? 'espace-employe.html' : 'menus.html';
   },
 
   // Met à jour le lien « Connexion » du menu de navigation
@@ -64,6 +65,19 @@ const Auth = {
     const lien = document.querySelector('.nav__connexion');
     if (!lien) return;
     if (this.estConnecte()) {
+      // Lien vers l'espace employé pour le personnel
+      if (['employe', 'administrateur'].includes(this.role()) && !document.querySelector('.nav__employe')) {
+        const li = document.createElement('li');
+        const espace = document.createElement('a');
+        espace.className = 'nav__employe';
+        espace.href = 'espace-employe.html';
+        espace.textContent = 'Espace employé';
+        if (window.location.pathname.endsWith('espace-employe.html')) {
+          espace.setAttribute('aria-current', 'page');
+        }
+        li.append(espace);
+        lien.parentElement.before(li);
+      }
       lien.textContent = 'Se déconnecter';
       lien.href = '#';
       lien.addEventListener('click', (e) => {

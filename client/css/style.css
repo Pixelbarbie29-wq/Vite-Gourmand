@@ -698,6 +698,171 @@ legend {
   }
 }
 
+/* ---------- Espace employé ---------- */
+.filtres--employe {
+  grid-template-columns: 1fr;
+}
+
+.liste-commandes {
+  list-style: none;
+  margin: 0 0 3rem;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.ligne-commande {
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+  box-shadow: var(--ombre);
+  padding: 1rem 1.25rem;
+}
+
+.ligne-commande__haut,
+.ligne-commande__bas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ligne-commande__infos {
+  margin: 0.5rem 0;
+}
+
+.ligne-commande__total {
+  font-weight: 700;
+  color: var(--bordeaux);
+  font-size: 1.1rem;
+}
+
+.bouton--petit {
+  padding: 0.4rem 1.2rem;
+  min-height: 40px;
+}
+
+.bouton--danger {
+  background: var(--bordeaux);
+}
+
+/* Pastilles de statut (contrastes vérifiés, ≥ 4,5) */
+.statut {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+}
+.statut--en_attente { background: var(--miel); color: var(--anthracite); }
+.statut--accepte,
+.statut--en_preparation,
+.statut--en_cours_livraison { background: #DCEBEE; color: var(--canard); }
+.statut--livre,
+.statut--terminee { background: #E1EEE4; color: #2F5E3B; }
+.statut--attente_retour_materiel { background: var(--abricot); color: var(--anthracite); }
+.statut--annulee { background: var(--bordeaux); color: var(--blanc); }
+
+/* Fenêtre de détail (élément <dialog> : gère le focus et la touche Échap) */
+.fenetre {
+  width: min(760px, 100% - 1rem);
+  max-height: 90vh;
+  border: none;
+  border-radius: var(--arrondi);
+  padding: 0;
+  color: var(--anthracite);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+.fenetre::backdrop {
+  background: rgba(43, 43, 43, 0.6);
+}
+
+.fenetre__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bordeaux);
+  color: var(--blanc);
+  padding: 1rem 1.25rem;
+  position: sticky;
+  top: 0;
+}
+.fenetre__entete h2 {
+  color: var(--blanc);
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.fenetre__fermer {
+  background: none;
+  border: 2px solid var(--blanc);
+  color: var(--blanc);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.fenetre__corps {
+  padding: 1.25rem;
+}
+.fenetre__corps h3 {
+  color: var(--canard);
+  font-size: 1.1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.fenetre__colonnes {
+  display: grid;
+  gap: 0 1.5rem;
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.case input {
+  width: 20px;
+  height: 20px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.form-annulation textarea {
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #B9B2A6;
+  border-radius: 8px;
+  width: 100%;
+}
+
+.historique {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.historique li {
+  margin-bottom: 0.3rem;
+}
+
+@media (min-width: 700px) {
+  .filtres--employe {
+    grid-template-columns: 1fr 2fr auto;
+    align-items: end;
+  }
+  .fenetre__colonnes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ---------- Pied de page ---------- */
 .pied {
   background: var(--anthracite);

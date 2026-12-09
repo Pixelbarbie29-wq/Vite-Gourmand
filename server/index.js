@@ -395,10 +395,200 @@ app.post('/api/commandes', authentifier, async (req, res) => {
   }
 });
 
-// Zone réservée aux employés et administrateurs
-app.get('/api/staff/test', authentifier, autoriser('employe', 'administrateur'), (req, res) => {
-  res.json({ message: 'Bienvenue dans la zone du personnel' });
+// ---------------------------------------------------------------------
+// Espace employé : gestion des commandes
+// Toutes ces routes exigent d'être connecté ET d'avoir le rôle employé ou administrateur
+// ---------------------------------------------------------------------
+const estPersonnel = [authentifier, autoriser('employe', 'administrateur')];
+
+// Étapes autorisées pour chaque statut (on ne peut pas sauter d'étape ni revenir en arrière)
+const TRANSITIONS = {
+  en_attente: ['accepte', 'annulee'],
+  accepte: ['en_preparation', 'annulee'],
+  en_preparation: ['en_cours_livraison', 'annulee'],
+  en_cours_livraison: ['livre'],
+  livre: ['attente_retour_materiel', 'terminee'],
+  attente_retour_materiel: ['terminee'],
+  terminee: [],
+  annulee: [],
+};
+
+// Liste des commandes, avec filtres : ?statut=en_attente&recherche=dupont
+app.get('/api/staff/commandes', ...estPersonnel, async (req, res) => {
+  const conditions = [];
+  const valeurs = [];
+
+  if (req.query.statut) {
+    if (!Object.hasOwn(TRANSITIONS, req.query.statut)) {
+      return res.status(400).json({ erreur: 'Statut inconnu' });
+    }
+    valeurs.push(req.query.statut);
+    conditions.push(`c.statut = $${valeurs.length}`);
+  }
+  if (req.query.recherche) {
+    // Recherche dans le nom, le prénom, l'e-mail du client ou le numéro de commande
+    valeurs.push(`%${String(req.query.recherche).trim()}%`);
+    const n = valeurs.length;
+    conditions.push(`(u.nom ILIKE $${n} OR u.prenom ILIKE $${n} OR u.email ILIKE $${n} OR c.numero_commande ILIKE $${n})`);
+  }
+  const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT c.commande_id, c.numero_commande, c.statut, c.date_commande, c.date_prestation,
+              c.heure_livraison, c.ville_livraison, c.nombre_personnes,
+              c.prix_menu + c.prix_livraison AS total,
+              m.titre AS menu, u.prenom, u.nom, u.email
+       FROM commande c
+       JOIN menu m ON m.menu_id = c.menu_id
+       JOIN utilisateur u ON u.utilisateur_id = c.utilisateur_id
+       ${where}
+       ORDER BY c.date_prestation, c.heure_livraison`,
+      valeurs
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
 });
+
+// Détail d'une commande, avec les coordonnées du client et l'historique des statuts
+app.get('/api/staff/commandes/:id', ...estPersonnel, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ erreur: 'Identifiant invalide' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT c.*, m.titre AS menu, u.prenom, u.nom, u.email, u.telephone
+       FROM commande c
+       JOIN menu m ON m.menu_id = c.menu_id
+       JOIN utilisateur u ON u.utilisateur_id = c.utilisateur_id
+       WHERE c.commande_id = $1`,
+      [id]
+    );
+    if (!rows[0]) return res.status(404).json({ erreur: 'Commande introuvable' });
+
+    const { rows: historique } = await pool.query(
+      `SELECT s.statut, s.date_changement, e.prenom AS employe_prenom, e.nom AS employe_nom
+       FROM suivi_commande s
+       LEFT JOIN utilisateur e ON e.utilisateur_id = s.employe_id
+       WHERE s.commande_id = $1
+       ORDER BY s.date_changement, s.suivi_id`,
+      [id]
+    );
+
+    const commande = rows[0];
+    res.json({ ...commande, etapes_possibles: TRANSITIONS[commande.statut], historique });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// Faire avancer (ou annuler) une commande
+app.patch('/api/staff/commandes/:id/statut', ...estPersonnel, async (req, res) => {
+  const id = Number(req.params.id);
+  const nouveau = String(req.body.statut || '');
+  const motif = String(req.body.motif_annulation || '').trim();
+  const contact = String(req.body.mode_contact_annulation || '');
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ erreur: 'Identifiant invalide' });
+  }
+  if (!Object.hasOwn(TRANSITIONS, nouveau)) {
+    return res.status(400).json({ erreur: 'Statut inconnu' });
+  }
+  // Annuler une commande : le client doit avoir été contacté, et le motif est obligatoire
+  if (nouveau === 'annulee' && (!motif || !['gsm', 'mail'].includes(contact))) {
+    return res.status(400).json({
+      erreur: 'Pour annuler, indiquez le motif et le moyen utilisé pour contacter le client (GSM ou mail)',
+    });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      'SELECT commande_id, statut, menu_id, pret_materiel FROM commande WHERE commande_id = $1 FOR UPDATE',
+      [id]
+    );
+    const commande = rows[0];
+    if (!commande) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ erreur: 'Commande introuvable' });
+    }
+    if (!TRANSITIONS[commande.statut].includes(nouveau)) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ erreur: `Impossible de passer de « ${commande.statut} » à « ${nouveau} »` });
+    }
+    // Après la livraison : « retour de matériel » seulement si du matériel a été prêté
+    if (nouveau === 'attente_retour_materiel' && !commande.pret_materiel) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ erreur: 'Aucun matériel n\'a été prêté pour cette commande' });
+    }
+    if (commande.statut === 'livre' && nouveau === 'terminee' && commande.pret_materiel) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ erreur: 'Du matériel a été prêté : passez d\'abord par « en attente du retour de matériel »' });
+    }
+
+    const annulation = nouveau === 'annulee';
+    const materielRendu = commande.statut === 'attente_retour_materiel' && nouveau === 'terminee';
+    await client.query(
+      `UPDATE commande
+       SET statut = $1,
+           motif_annulation = COALESCE($2, motif_annulation),
+           mode_contact_annulation = COALESCE($3, mode_contact_annulation),
+           restitution_materiel = restitution_materiel OR $4
+       WHERE commande_id = $5`,
+      [nouveau, annulation ? motif : null, annulation ? contact : null, materielRendu, id]
+    );
+    // Commande annulée : le menu redevient disponible
+    if (nouveau === 'annulee') {
+      await client.query(
+        'UPDATE menu SET quantite_restante = quantite_restante + 1 WHERE menu_id = $1',
+        [commande.menu_id]
+      );
+    }
+    await client.query(
+      'INSERT INTO suivi_commande (commande_id, statut, employe_id) VALUES ($1, $2, $3)',
+      [id, nouveau, req.user.id]
+    );
+    await client.query('COMMIT');
+    res.json({ commande_id: id, statut: nouveau, etapes_possibles: TRANSITIONS[nouveau] });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  } finally {
+    client.release();
+  }
+});
+
+// Indiquer si du matériel est prêté (possible tant que la commande n'est pas livrée)
+app.patch('/api/staff/commandes/:id/materiel', ...estPersonnel, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0 || typeof req.body.pret_materiel !== 'boolean') {
+    return res.status(400).json({ erreur: 'Données invalides' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `UPDATE commande SET pret_materiel = $1
+       WHERE commande_id = $2 AND statut IN ('en_attente', 'accepte', 'en_preparation', 'en_cours_livraison')
+       RETURNING pret_materiel`,
+      [req.body.pret_materiel, id]
+    );
+    if (!rows[0]) {
+      return res.status(409).json({ erreur: 'Modification impossible pour cette commande' });
+    }
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Serveur lancé sur http://localhost:${PORT}`);
 });
