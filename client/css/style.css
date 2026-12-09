@@ -863,6 +863,216 @@ legend {
   }
 }
 
+/* ---------- Espace client : mes commandes ---------- */
+/* Étoiles : doré foncé (#A87A1E), contraste 3,8 sur blanc
+   (le doré miel de la charte, à 2,25, serait trop clair pour une icône qui porte une information) */
+:root {
+  --or-fonce: #A87A1E;
+}
+
+.mes-commandes {
+  list-style: none;
+  margin: 0 0 3rem;
+  padding: 0;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.commande-client {
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+  box-shadow: var(--ombre);
+  padding: 1.25rem 1.5rem;
+}
+
+.commande-client__entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.commande-client__entete h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.commande-client__infos {
+  margin: 0.4rem 0 0;
+}
+
+.commande-client__total {
+  margin: 0.5rem 0 0;
+}
+.commande-client__total strong {
+  color: var(--bordeaux);
+  font-size: 1.15rem;
+}
+
+/* Barre de progression des étapes */
+.progression {
+  position: relative;
+  z-index: 0; /* les traits (z-index -1) restent visibles au-dessus du fond de la carte */
+  list-style: none;
+  margin: 1.25rem 0 0.5rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.25rem;
+  counter-reset: etape;
+}
+
+.progression__etape {
+  position: relative;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #5A5A5A;
+  padding-top: 2.1rem;
+  counter-increment: etape;
+}
+
+/* Pastille ronde avec le numéro de l'étape */
+.progression__etape::before {
+  content: counter(etape);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.7rem;
+  height: 1.7rem;
+  line-height: 1.7rem;
+  border-radius: 50%;
+  background: #E6E1D8;
+  color: var(--anthracite);
+  font-weight: 700;
+}
+
+/* Trait qui relie les pastilles */
+.progression__etape:not(:first-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.8rem;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background: #E6E1D8;
+  z-index: -1;
+}
+
+.progression__etape.fait::before {
+  content: "✓";
+  background: var(--sauge);
+  color: var(--blanc);
+}
+.progression__etape.fait::after,
+.progression__etape.en-cours::after {
+  background: var(--sauge);
+}
+.progression__etape.en-cours {
+  color: var(--anthracite);
+  font-weight: 700;
+}
+.progression__etape.en-cours::before {
+  background: var(--canard);
+  color: var(--blanc);
+  box-shadow: 0 0 0 4px #DCEBEE;
+}
+
+.commande-client__historique {
+  margin-top: 0.75rem;
+}
+.commande-client__historique summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--canard);
+}
+.commande-client__historique ol {
+  margin: 0.5rem 0 0;
+}
+
+.commande-client__actions,
+.commande-client__avis {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #EEE6DA;
+}
+
+/* Notation par étoiles */
+.form-avis h3 {
+  color: var(--canard);
+  margin: 0 0 0.5rem;
+}
+
+.notation {
+  display: inline-flex;
+  flex-direction: row-reverse; /* les radios vont de 5 à 1 : on les affiche de 1 à 5 */
+  justify-content: flex-end;
+  border: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+}
+.notation legend {
+  font-family: var(--police-texte);
+  font-size: 1rem;
+  color: var(--canard);
+  margin-bottom: 0.25rem;
+}
+.notation input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.notation label {
+  font-size: 2.2rem;
+  line-height: 1;
+  color: #CFC8BB;
+  cursor: pointer;
+  padding: 0 0.1rem;
+}
+/* L'étoile choisie et toutes celles « avant » elle (à droite dans le code, à gauche à l'écran) */
+.notation input:checked ~ label,
+.notation label:hover,
+.notation label:hover ~ label {
+  color: var(--or-fonce);
+}
+.notation input:focus-visible + label {
+  outline: 3px solid var(--canard);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.form-avis textarea {
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #B9B2A6;
+  border-radius: 8px;
+  width: 100%;
+}
+
+.etoiles {
+  color: var(--or-fonce);
+  font-size: 1.4rem;
+  letter-spacing: 0.1rem;
+}
+
+.avis-envoye p {
+  margin: 0.25rem 0;
+}
+.avis-envoye__texte {
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .progression {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 1rem;
+  }
+  .progression__etape:nth-child(4)::after {
+    display: none;
+  }
+}
+
 /* ---------- Pied de page ---------- */
 .pied {
   background: var(--anthracite);

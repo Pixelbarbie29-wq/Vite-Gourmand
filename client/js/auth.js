@@ -78,6 +78,19 @@ const Auth = {
         li.append(espace);
         lien.parentElement.before(li);
       }
+      // Lien « Mes commandes » pour les clients
+      if (this.role() === 'utilisateur' && !document.querySelector('.nav__commandes')) {
+        const li = document.createElement('li');
+        const mesCommandes = document.createElement('a');
+        mesCommandes.className = 'nav__commandes';
+        mesCommandes.href = 'mes-commandes.html';
+        mesCommandes.textContent = 'Mes commandes';
+        if (window.location.pathname.endsWith('mes-commandes.html')) {
+          mesCommandes.setAttribute('aria-current', 'page');
+        }
+        li.append(mesCommandes);
+        lien.parentElement.before(li);
+      }
       lien.textContent = 'Se déconnecter';
       lien.href = '#';
       lien.addEventListener('click', (e) => {

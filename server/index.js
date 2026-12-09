@@ -396,6 +396,145 @@ app.post('/api/commandes', authentifier, async (req, res) => {
 });
 
 // ---------------------------------------------------------------------
+// Espace client : mes commandes et mes avis
+// Le client ne voit et ne modifie QUE ses propres commandes (utilisateur_id = req.user.id)
+// ---------------------------------------------------------------------
+
+// Liste de mes commandes, avec l'avis éventuel
+app.get('/api/mes-commandes', authentifier, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT c.commande_id, c.numero_commande, c.statut, c.date_commande, c.date_prestation,
+              c.heure_livraison, c.adresse_livraison, c.ville_livraison, c.nombre_personnes,
+              c.prix_menu, c.remise, c.prix_livraison, c.prix_menu + c.prix_livraison AS total,
+              c.motif_annulation, m.menu_id, m.titre AS menu,
+              a.note AS avis_note, a.description AS avis_description, a.statut AS avis_statut
+       FROM commande c
+       JOIN menu m ON m.menu_id = c.menu_id
+       LEFT JOIN avis a ON a.commande_id = c.commande_id
+       WHERE c.utilisateur_id = $1
+       ORDER BY c.date_commande DESC`,
+      [req.user.id]
+    );
+
+    // Historique des statuts de toutes ces commandes, en une seule requête
+    const ids = rows.map((c) => c.commande_id);
+    const { rows: suivis } = ids.length
+      ? await pool.query(
+        `SELECT commande_id, statut, date_changement FROM suivi_commande
+         WHERE commande_id = ANY($1) ORDER BY date_changement, suivi_id`,
+        [ids]
+      )
+      : { rows: [] };
+
+    res.json(rows.map((c) => ({
+      ...c,
+      historique: suivis.filter((s) => s.commande_id === c.commande_id),
+    })));
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// Annuler ma commande : seulement tant qu'elle n'a pas été acceptée par l'équipe
+app.patch('/api/mes-commandes/:id/annuler', authentifier, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ erreur: 'Identifiant invalide' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `SELECT commande_id, statut, menu_id FROM commande
+       WHERE commande_id = $1 AND utilisateur_id = $2 FOR UPDATE`,
+      [id, req.user.id]
+    );
+    const commande = rows[0];
+    // 404 aussi si la commande appartient à quelqu'un d'autre : on ne révèle pas qu'elle existe
+    if (!commande) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ erreur: 'Commande introuvable' });
+    }
+    if (commande.statut === 'annulee') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ erreur: 'Cette commande est déjà annulée' });
+    }
+    if (commande.statut !== 'en_attente') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        erreur: 'Cette commande a déjà été acceptée : contactez-nous pour l\'annuler',
+      });
+    }
+    await client.query(
+      `UPDATE commande SET statut = 'annulee', motif_annulation = 'Annulée par le client'
+       WHERE commande_id = $1`,
+      [id]
+    );
+    await client.query(
+      'UPDATE menu SET quantite_restante = quantite_restante + 1 WHERE menu_id = $1',
+      [commande.menu_id]
+    );
+    await client.query(
+      `INSERT INTO suivi_commande (commande_id, statut) VALUES ($1, 'annulee')`,
+      [id]
+    );
+    await client.query('COMMIT');
+    res.json({ commande_id: id, statut: 'annulee' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  } finally {
+    client.release();
+  }
+});
+
+// Donner mon avis : une seule fois par commande, et seulement quand elle est terminée.
+// L'avis est « en attente » : il ne sera visible sur le site qu'après validation par l'équipe.
+app.post('/api/mes-commandes/:id/avis', authentifier, async (req, res) => {
+  const id = Number(req.params.id);
+  const note = Number(req.body.note);
+  const description = String(req.body.description || '').trim();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ erreur: 'Identifiant invalide' });
+  }
+  if (!Number.isInteger(note) || note < 1 || note > 5) {
+    return res.status(400).json({ erreur: 'La note doit être comprise entre 1 et 5' });
+  }
+  if (description.length < 10 || description.length > 1000) {
+    return res.status(400).json({ erreur: 'Le commentaire doit faire entre 10 et 1000 caractères' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      'SELECT statut FROM commande WHERE commande_id = $1 AND utilisateur_id = $2',
+      [id, req.user.id]
+    );
+    if (!rows[0]) return res.status(404).json({ erreur: 'Commande introuvable' });
+    if (rows[0].statut !== 'terminee') {
+      return res.status(409).json({ erreur: 'Vous pourrez donner votre avis une fois la commande terminée' });
+    }
+
+    const { rows: avis } = await pool.query(
+      `INSERT INTO avis (commande_id, utilisateur_id, note, description)
+       VALUES ($1, $2, $3, $4)
+       RETURNING note, description, statut`,
+      [id, req.user.id, note, description]
+    );
+    res.status(201).json(avis[0]);
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ erreur: 'Vous avez déjà donné votre avis sur cette commande' });
+    }
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// ---------------------------------------------------------------------
 // Espace employé : gestion des commandes
 // Toutes ces routes exigent d'être connecté ET d'avoir le rôle employé ou administrateur
 // ---------------------------------------------------------------------
