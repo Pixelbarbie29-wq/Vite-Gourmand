@@ -705,6 +705,181 @@ app.patch('/api/staff/commandes/:id/statut', ...estPersonnel, async (req, res) =
   }
 });
 
+// ---------------------------------------------------------------------
+// Espace employé : gestion des menus
+// ---------------------------------------------------------------------
+
+// Tous les plats, avec leurs allergènes (pour composer un menu)
+app.get('/api/staff/plats', ...estPersonnel, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT p.plat_id, p.nom, p.type_plat,
+              COALESCE(ARRAY_AGG(a.libelle ORDER BY a.libelle) FILTER (WHERE a.libelle IS NOT NULL), '{}') AS allergenes
+       FROM plat p
+       LEFT JOIN plat_allergene pa ON pa.plat_id = p.plat_id
+       LEFT JOIN allergene a ON a.allergene_id = pa.allergene_id
+       GROUP BY p.plat_id
+       ORDER BY CASE p.type_plat WHEN 'entree' THEN 1 WHEN 'plat' THEN 2 ELSE 3 END, p.nom`
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// Tous les menus avec la liste de leurs plats (même ceux qui ne sont plus en stock)
+app.get('/api/staff/menus', ...estPersonnel, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT m.menu_id, m.titre, m.description, m.nombre_personnes_minimum, m.prix_minimum,
+              m.conditions, m.quantite_restante, m.theme_id, m.regime_id,
+              t.libelle AS theme, r.libelle AS regime,
+              COALESCE(ARRAY_AGG(mp.plat_id) FILTER (WHERE mp.plat_id IS NOT NULL), '{}') AS plats,
+              (SELECT COUNT(*) FROM commande c WHERE c.menu_id = m.menu_id)::int AS nb_commandes
+       FROM menu m
+       JOIN theme t ON t.theme_id = m.theme_id
+       JOIN regime r ON r.regime_id = m.regime_id
+       LEFT JOIN menu_plat mp ON mp.menu_id = m.menu_id
+       GROUP BY m.menu_id, t.libelle, r.libelle
+       ORDER BY m.titre`
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
+// Vérifie et nettoie les données d'un menu envoyées par le formulaire.
+// Renvoie { erreur } ou { menu }.
+function validerMenu(corps) {
+  const menu = {
+    titre: String(corps.titre || '').trim(),
+    description: String(corps.description || '').trim(),
+    conditions: String(corps.conditions || '').trim(),
+    nombre_personnes_minimum: Number(corps.nombre_personnes_minimum),
+    prix_minimum: Number(corps.prix_minimum),
+    quantite_restante: Number(corps.quantite_restante),
+    theme_id: Number(corps.theme_id),
+    regime_id: Number(corps.regime_id),
+    plats: Array.isArray(corps.plats) ? [...new Set(corps.plats.map(Number))] : [],
+  };
+  if (menu.titre.length < 3 || menu.titre.length > 150) return { erreur: 'Le titre doit faire entre 3 et 150 caractères' };
+  if (menu.description.length < 10) return { erreur: 'La description doit faire au moins 10 caractères' };
+  if (menu.conditions.length < 10) return { erreur: 'Les conditions doivent faire au moins 10 caractères' };
+  if (!Number.isInteger(menu.nombre_personnes_minimum) || menu.nombre_personnes_minimum < 1 || menu.nombre_personnes_minimum > 500) {
+    return { erreur: 'Nombre de personnes minimum invalide' };
+  }
+  if (!Number.isFinite(menu.prix_minimum) || menu.prix_minimum <= 0 || menu.prix_minimum > 100000) {
+    return { erreur: 'Prix invalide' };
+  }
+  menu.prix_minimum = Math.round(menu.prix_minimum * 100) / 100;
+  if (!Number.isInteger(menu.quantite_restante) || menu.quantite_restante < 0 || menu.quantite_restante > 10000) {
+    return { erreur: 'Stock invalide' };
+  }
+  if (!Number.isInteger(menu.theme_id) || !Number.isInteger(menu.regime_id)) return { erreur: 'Thème ou régime invalide' };
+  if (menu.plats.length === 0 || !menu.plats.every((id) => Number.isInteger(id) && id > 0)) {
+    return { erreur: 'Choisissez au moins un plat' };
+  }
+  return { menu };
+}
+
+// Enregistre un menu (création si id est null, sinon modification) + sa composition
+async function enregistrerMenu(id, menu) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const valeurs = [menu.titre, menu.description, menu.nombre_personnes_minimum, menu.prix_minimum,
+      menu.conditions, menu.quantite_restante, menu.theme_id, menu.regime_id];
+    let menuId = id;
+    if (id === null) {
+      const { rows } = await client.query(
+        `INSERT INTO menu (titre, description, nombre_personnes_minimum, prix_minimum,
+                           conditions, quantite_restante, theme_id, regime_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING menu_id`,
+        valeurs
+      );
+      menuId = rows[0].menu_id;
+    } else {
+      const { rowCount } = await client.query(
+        `UPDATE menu SET titre=$1, description=$2, nombre_personnes_minimum=$3, prix_minimum=$4,
+                         conditions=$5, quantite_restante=$6, theme_id=$7, regime_id=$8
+         WHERE menu_id = $9`,
+        [...valeurs, id]
+      );
+      if (rowCount === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      await client.query('DELETE FROM menu_plat WHERE menu_id = $1', [id]);
+    }
+    // Composition : une ligne par plat dans la table de liaison menu_plat
+    await client.query(
+      'INSERT INTO menu_plat (menu_id, plat_id) SELECT $1, UNNEST($2::int[])',
+      [menuId, menu.plats]
+    );
+    await client.query('COMMIT');
+    return menuId;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// 23503 = clé étrangère invalide (thème, régime ou plat qui n'existe pas)
+function erreurMenu(err, res) {
+  if (err.code === '23503') return res.status(400).json({ erreur: 'Thème, régime ou plat inexistant' });
+  console.error(err.message);
+  return res.status(500).json({ erreur: 'Erreur serveur' });
+}
+
+app.post('/api/staff/menus', ...estPersonnel, async (req, res) => {
+  const { erreur, menu } = validerMenu(req.body);
+  if (erreur) return res.status(400).json({ erreur });
+  try {
+    const menuId = await enregistrerMenu(null, menu);
+    res.status(201).json({ menu_id: menuId });
+  } catch (err) {
+    erreurMenu(err, res);
+  }
+});
+
+app.put('/api/staff/menus/:id', ...estPersonnel, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ erreur: 'Identifiant invalide' });
+  const { erreur, menu } = validerMenu(req.body);
+  if (erreur) return res.status(400).json({ erreur });
+  try {
+    const menuId = await enregistrerMenu(id, menu);
+    if (menuId === null) return res.status(404).json({ erreur: 'Menu introuvable' });
+    res.json({ menu_id: menuId });
+  } catch (err) {
+    erreurMenu(err, res);
+  }
+});
+
+// Supprimer un menu : impossible s'il a déjà été commandé (les commandes doivent garder leur menu)
+app.delete('/api/staff/menus/:id', ...estPersonnel, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ erreur: 'Identifiant invalide' });
+  try {
+    const { rowCount } = await pool.query('DELETE FROM menu WHERE menu_id = $1', [id]);
+    if (rowCount === 0) return res.status(404).json({ erreur: 'Menu introuvable' });
+    res.status(204).end();
+  } catch (err) {
+    if (err.code === '23503') {
+      return res.status(409).json({
+        erreur: 'Ce menu a déjà été commandé : il ne peut pas être supprimé. Mettez son stock à 0 pour le retirer de la vente.',
+      });
+    }
+    console.error(err.message);
+    res.status(500).json({ erreur: 'Erreur serveur' });
+  }
+});
+
 // Indiquer si du matériel est prêté (possible tant que la commande n'est pas livrée)
 app.patch('/api/staff/commandes/:id/materiel', ...estPersonnel, async (req, res) => {
   const id = Number(req.params.id);

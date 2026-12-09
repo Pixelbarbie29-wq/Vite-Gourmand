@@ -1073,6 +1073,87 @@ legend {
   }
 }
 
+/* ---------- Espace employé : onglets et gestion des menus ---------- */
+.onglets {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  border-bottom: 2px solid #E6E1D8;
+}
+.onglets a {
+  padding: 0.6rem 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--canard);
+  border-bottom: 4px solid transparent;
+  margin-bottom: -2px;
+}
+.onglets a[aria-current="page"] {
+  color: var(--bordeaux);
+  border-bottom-color: var(--bordeaux);
+}
+
+.barre-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.barre-actions .resultat {
+  margin: 0;
+}
+
+.etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.pastille--bordure {
+  border: 1px solid #CFC8BB;
+}
+
+.fenetre--large {
+  width: min(860px, 100% - 1rem);
+}
+
+.fenetre textarea,
+.fenetre select {
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #B9B2A6;
+  border-radius: 8px;
+  width: 100%;
+  min-height: 44px;
+  background: var(--blanc);
+}
+
+.champs-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+.choix-plats__groupe h3 {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--bordeaux);
+  font-size: 1rem;
+}
+.choix-plats .case {
+  font-weight: 400;
+  margin: 0.35rem 0;
+}
+.choix-plats__allergenes {
+  color: #5A5A5A;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+  .champs-trio {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Pied de page ---------- */
 .pied {
   background: var(--anthracite);

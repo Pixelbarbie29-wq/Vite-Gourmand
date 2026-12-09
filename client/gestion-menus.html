@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des menus – Vite &amp; Gourmand</title>
+  <meta name="description" content="Espace employé Vite & Gourmand : gestion des menus.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__interieur">
+      <a class="logo" href="menus.html">Vite <span>&amp;</span> Gourmand</a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav">
+          <li><a href="#">Accueil</a></li>
+          <li><a href="menus.html">Nos menus</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a class="nav__connexion" href="connexion.html">Connexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur">
+    <section class="intro">
+      <h1>Espace employé</h1>
+      <p>Gestion des menus</p>
+    </section>
+
+    <nav class="onglets" aria-label="Rubriques de l'espace employé">
+      <a href="espace-employe.html">Commandes</a>
+      <a href="gestion-menus.html" aria-current="page">Menus</a>
+    </nav>
+
+    <div class="barre-actions">
+      <p id="resultat" class="resultat" aria-live="polite">Chargement…</p>
+      <button type="button" id="ajouter" class="bouton">+ Ajouter un menu</button>
+    </div>
+    <p id="message-liste" class="alerte" role="alert" hidden></p>
+    <ul id="liste-menus" class="liste-commandes"></ul>
+  </main>
+
+  <!-- Formulaire d'ajout / de modification -->
+  <dialog id="fenetre" class="fenetre fenetre--large" aria-labelledby="fenetre-titre">
+    <div class="fenetre__entete">
+      <h2 id="fenetre-titre">Ajouter un menu</h2>
+      <button type="button" class="fenetre__fermer" id="fermer" aria-label="Fermer">✕</button>
+    </div>
+    <form id="form-menu" class="fenetre__corps" novalidate>
+      <p id="message" class="alerte" role="alert" hidden></p>
+
+      <div class="champ">
+        <label for="titre">Titre *</label>
+        <input type="text" id="titre" name="titre" required maxlength="150">
+      </div>
+      <div class="champ">
+        <label for="description">Description *</label>
+        <textarea id="description" name="description" rows="3" required></textarea>
+      </div>
+
+      <div class="champs-trio">
+        <div class="champ">
+          <label for="prix_minimum">Prix (€) *</label>
+          <input type="number" id="prix_minimum" name="prix_minimum" min="0" step="0.01" required inputmode="decimal">
+        </div>
+        <div class="champ">
+          <label for="nombre_personnes_minimum">Personnes min. *</label>
+          <input type="number" id="nombre_personnes_minimum" name="nombre_personnes_minimum" min="1" required inputmode="numeric">
+        </div>
+        <div class="champ">
+          <label for="quantite_restante">Stock *</label>
+          <input type="number" id="quantite_restante" name="quantite_restante" min="0" required inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="champs-duo">
+        <div class="champ">
+          <label for="theme_id">Thème *</label>
+          <select id="theme_id" name="theme_id" required></select>
+        </div>
+        <div class="champ">
+          <label for="regime_id">Régime *</label>
+          <select id="regime_id" name="regime_id" required></select>
+        </div>
+      </div>
+
+      <div class="champ">
+        <label for="conditions">Conditions *</label>
+        <textarea id="conditions" name="conditions" rows="2" required placeholder="Délai de commande, conservation, prêt de matériel…"></textarea>
+      </div>
+
+      <fieldset class="choix-plats">
+        <legend>Composition du menu *</legend>
+        <div id="plats"></div>
+        <p class="aide">Allergènes du menu : <strong id="resume-allergenes">aucun</strong></p>
+      </fieldset>
+
+      <button type="submit" class="bouton bouton--large">Enregistrer le menu</button>
+    </form>
+  </dialog>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Vite &amp; Gourmand – Traiteur à Bordeaux</p>
+      <p><a href="#">Mentions légales</a> · <a href="#">Conditions générales de vente</a></p>
+    </div>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script src="js/gestion-menus.js"></script>
+</body>
+</html>
