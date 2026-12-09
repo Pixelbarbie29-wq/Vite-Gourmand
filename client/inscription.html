@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Créer un compte – Vite &amp; Gourmand</title>
+  <meta name="description" content="Créez votre compte Vite & Gourmand pour commander vos menus.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__interieur">
+      <a class="logo" href="menus.html">Vite <span>&amp;</span> Gourmand</a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav">
+          <li><a href="#">Accueil</a></li>
+          <li><a href="menus.html">Nos menus</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a class="nav__connexion" href="connexion.html" aria-current="page">Connexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur">
+    <section class="carte-formulaire" aria-labelledby="titre-inscription">
+      <h1 id="titre-inscription">Créer un compte</h1>
+      <p class="carte-formulaire__intro">Les champs marqués d'un <span aria-hidden="true">*</span><span class="visuellement-cache">astérisque</span> sont obligatoires.</p>
+
+      <p id="message" class="alerte" role="alert" hidden></p>
+
+      <form id="form-inscription" novalidate>
+        <div class="champs-duo">
+          <div class="champ">
+            <label for="prenom">Prénom *</label>
+            <input type="text" id="prenom" name="prenom" autocomplete="given-name" required maxlength="100">
+          </div>
+          <div class="champ">
+            <label for="nom">Nom *</label>
+            <input type="text" id="nom" name="nom" autocomplete="family-name" required maxlength="100">
+          </div>
+        </div>
+
+        <div class="champ">
+          <label for="email">Adresse e-mail *</label>
+          <input type="email" id="email" name="email" autocomplete="email" required maxlength="255">
+        </div>
+
+        <div class="champ">
+          <label for="telephone">Téléphone</label>
+          <input type="tel" id="telephone" name="telephone" autocomplete="tel" maxlength="20">
+        </div>
+
+        <div class="champ">
+          <label for="adresse_postale">Adresse</label>
+          <input type="text" id="adresse_postale" name="adresse_postale" autocomplete="street-address" maxlength="255">
+        </div>
+
+        <div class="champs-duo">
+          <div class="champ">
+            <label for="code_postal">Code postal</label>
+            <input type="text" id="code_postal" name="code_postal" autocomplete="postal-code" inputmode="numeric" maxlength="10">
+          </div>
+          <div class="champ">
+            <label for="ville">Ville</label>
+            <input type="text" id="ville" name="ville" autocomplete="address-level2" maxlength="100">
+          </div>
+        </div>
+
+        <div class="champ">
+          <label for="mot_de_passe">Mot de passe *</label>
+          <div class="champ__mdp">
+            <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" required aria-describedby="aide-mdp">
+            <button type="button" class="bouton-afficher" aria-controls="mot_de_passe" aria-pressed="false">Afficher</button>
+          </div>
+          <ul id="aide-mdp" class="regles-mdp">
+            <li data-regle="longueur">10 caractères minimum</li>
+            <li data-regle="majuscule">une majuscule</li>
+            <li data-regle="minuscule">une minuscule</li>
+            <li data-regle="chiffre">un chiffre</li>
+            <li data-regle="special">un caractère spécial (! ? @ # …)</li>
+          </ul>
+        </div>
+
+        <div class="champ">
+          <label for="confirmation">Confirmer le mot de passe *</label>
+          <input type="password" id="confirmation" name="confirmation" autocomplete="new-password" required>
+        </div>
+
+        <button type="submit" class="bouton bouton--large">Créer mon compte</button>
+      </form>
+
+      <p class="carte-formulaire__bas">Déjà inscrit(e) ? <a id="lien-connexion" href="connexion.html">Se connecter</a></p>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Vite &amp; Gourmand – Traiteur à Bordeaux</p>
+      <p><a href="#">Mentions légales</a> · <a href="#">Conditions générales de vente</a></p>
+    </div>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script src="js/inscription.js"></script>
+</body>
+</html>

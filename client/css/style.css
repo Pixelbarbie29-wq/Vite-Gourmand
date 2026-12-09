@@ -481,6 +481,119 @@ a {
   }
 }
 
+/* ---------- Formulaires : connexion, inscription ---------- */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.carte-formulaire {
+  max-width: 520px;
+  margin: 2.5rem auto 3rem;
+  background: var(--blanc);
+  border-radius: var(--arrondi);
+  box-shadow: var(--ombre);
+  border-top: 4px solid var(--bordeaux);
+  padding: 2rem 1.5rem;
+}
+
+.carte-formulaire h1 {
+  margin: 0 0 0.5rem;
+  text-align: center;
+}
+
+.carte-formulaire__intro {
+  text-align: center;
+  margin: 0 0 1.5rem;
+}
+
+.carte-formulaire__bas {
+  text-align: center;
+  margin: 1.5rem 0 0;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+}
+
+.champ label {
+  font-weight: 700;
+  color: var(--canard);
+}
+
+.champ input {
+  font: inherit;
+  color: var(--anthracite);
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #B9B2A6;
+  border-radius: 8px;
+  min-height: 44px;
+  width: 100%;
+}
+
+.champs-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+.champ__mdp {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bouton-afficher {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--canard);
+  background: var(--blanc);
+  border: 1px solid var(--canard);
+  border-radius: 8px;
+  padding: 0 0.75rem;
+  cursor: pointer;
+}
+
+.regles-mdp {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+  color: #5A5A5A;
+}
+.regles-mdp li::before {
+  content: "○ " / "";
+}
+.regles-mdp li.ok {
+  color: var(--sauge);
+  font-weight: 700;
+}
+.regles-mdp li.ok::before {
+  content: "✓ " / "";
+}
+
+.alerte {
+  background: #FBEAEA;
+  border-left: 5px solid var(--bordeaux);
+  color: var(--bordeaux);
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin: 0 0 1rem;
+}
+
+.bouton:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 /* ---------- Pied de page ---------- */
 .pied {
   background: var(--anthracite);

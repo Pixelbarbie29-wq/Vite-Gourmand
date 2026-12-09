@@ -173,8 +173,10 @@ app.get('/api/regimes', async (req, res) => {
 
 // Inscription d'un utilisateur
 app.post('/api/auth/register', async (req, res) => {
-  const { email, mot_de_passe, nom, prenom, telephone,
+  const { mot_de_passe, nom, prenom, telephone,
           adresse_postale, code_postal, ville } = req.body;
+  // L'e-mail est enregistré en minuscules : « Marie@Mail.fr » et « marie@mail.fr » = même compte
+  const email = String(req.body.email || '').trim().toLowerCase();
 
   if (!email || !mot_de_passe || !nom || !prenom) {
     return res.status(400).json({ erreur: 'Champs obligatoires manquants' });
@@ -210,12 +212,16 @@ app.post('/api/auth/register', async (req, res) => {
 
 // Connexion
 app.post('/api/auth/login', async (req, res) => {
-  const { email, mot_de_passe } = req.body;
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const { mot_de_passe } = req.body;
+  if (!email || !mot_de_passe) {
+    return res.status(400).json({ erreur: 'E-mail et mot de passe obligatoires' });
+  }
   try {
     const { rows } = await pool.query(
       `SELECT u.utilisateur_id, u.email, u.mot_de_passe, u.actif, r.libelle AS role
        FROM utilisateur u JOIN role r ON r.role_id = u.role_id
-       WHERE u.email = $1`,
+       WHERE LOWER(u.email) = $1`,
       [email]
     );
     const user = rows[0];

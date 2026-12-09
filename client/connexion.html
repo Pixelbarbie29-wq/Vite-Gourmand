@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion – Vite &amp; Gourmand</title>
+  <meta name="description" content="Connectez-vous à votre compte Vite & Gourmand.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__interieur">
+      <a class="logo" href="menus.html">Vite <span>&amp;</span> Gourmand</a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav">
+          <li><a href="#">Accueil</a></li>
+          <li><a href="menus.html">Nos menus</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a class="nav__connexion" href="connexion.html" aria-current="page">Connexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur">
+    <section class="carte-formulaire" aria-labelledby="titre-connexion">
+      <h1 id="titre-connexion">Connexion</h1>
+      <p class="carte-formulaire__intro">Connectez-vous pour commander vos menus et suivre vos commandes.</p>
+
+      <p id="message" class="alerte" role="alert" hidden></p>
+
+      <form id="form-connexion" novalidate>
+        <div class="champ">
+          <label for="email">Adresse e-mail</label>
+          <input type="email" id="email" name="email" autocomplete="email" required>
+        </div>
+
+        <div class="champ">
+          <label for="mot_de_passe">Mot de passe</label>
+          <div class="champ__mdp">
+            <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+            <button type="button" class="bouton-afficher" aria-controls="mot_de_passe" aria-pressed="false">Afficher</button>
+          </div>
+        </div>
+
+        <button type="submit" class="bouton bouton--large">Se connecter</button>
+      </form>
+
+      <p class="carte-formulaire__bas">Pas encore de compte ? <a id="lien-inscription" href="inscription.html">Créer un compte</a></p>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>Vite &amp; Gourmand – Traiteur à Bordeaux</p>
+      <p><a href="#">Mentions légales</a> · <a href="#">Conditions générales de vente</a></p>
+    </div>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script src="js/connexion.js"></script>
+</body>
+</html>
